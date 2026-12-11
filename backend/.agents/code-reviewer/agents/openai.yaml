@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Reviewer"
+  short_description: "Review changes against .ai/rules, design principles and Laravel pitfalls"
+  default_prompt: "Use $code-reviewer to review the current changes."

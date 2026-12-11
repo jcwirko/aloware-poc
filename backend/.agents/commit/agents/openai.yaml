@@ -1,0 +1,4 @@
+interface:
+  display_name: "Commit"
+  short_description: "One-line Conventional Commits messages"
+  default_prompt: "Use $commit to write the commit message for this change."

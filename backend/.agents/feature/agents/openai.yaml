@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature"
+  short_description: "Clarify, plan, build test-first, check and review a feature end to end"
+  default_prompt: "Use $feature to implement this feature."

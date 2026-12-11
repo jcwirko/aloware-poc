@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design Principles"
+  short_description: "Apply KISS, DRY, YAGNI, SoC, SRP, low coupling and Fail Fast to every change"
+  default_prompt: "Use $design-principles to plan and self-review this change."
