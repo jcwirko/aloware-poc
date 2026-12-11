@@ -2,6 +2,56 @@
 
 **Fecha:** 9 de diciembre de 2026.
 
+## Confirmed POC decisions
+
+- Voice infrastructure uses Python 3.13 and self-hosted LiveKit in the separate
+  `agent/` Docker Compose project. The first voice step verifies worker
+  registration and explicit room dispatch without an AI provider. Model-backed
+  audio and the browser interface are subsequent steps.
+- The browser voice demo at `/voice` uses Gemini Live (`gemini-3.8-live`) through
+  the direct Google plugin with a server-side `GOOGLE_API_KEY`. The initial
+  provider choice prioritizes Google's available free-tier quota; the application
+  does not enable billing or use LiveKit Cloud Inference. The actual Google
+  project must have eligible quota; a paid project is still billed by Google.
+- `POST /api/v1/demo/sessions` creates ephemeral, unpersisted room credentials.
+  It accepts no client configuration and returns a five-minute participant JWT
+  scoped to one unique room and microphone publishing, with explicit agent
+  dispatch. The worker enforces the server-selected three-minute conversation
+  limit. No booking tools or transcript persistence are connected in this stage.
+- Public Laravel endpoints; no Sanctum, login, or Bearer tokens.
+- The agent asks only for the contact name when booking. Email is optional.
+- Server-selected demo calendar: `Aloware Demo`, using the simulated provider.
+- Schedule and timezone are configured in `config/booking.php`: Monday through
+  Friday, 09:00–18:00, 30-minute meetings, `America/Los_Angeles`.
+- Availability returns only future slots with their Pacific UTC offset. Stored
+  booking timestamps remain UTC. Pending, confirmed, and uncertain (`unknown`)
+  bookings block intersecting slots; failed bookings do not.
+- `POST /api/v1/internal/voice/availability` accepts a required `date` in
+  `YYYY-MM-DD` format, today or later in Pacific Time. It returns `200` with
+  `data.date`, `data.timezone`, `data.duration_minutes`, and `data.slots`.
+  Each slot has `starts_at` and `ends_at`. Non-working or fully booked days
+  return an empty list. Invalid dates return `422`; a missing configured
+  calendar returns `404`; the existing rate limit returns `429`.
+- Availability is read-only and never returns stored contact details.
+- `POST /api/v1/internal/voice/bookings` accepts `contact_name`, `starts_at`
+  (ISO 8601 with an explicit offset or Z), and optional `contact_email`. The
+  required `Idempotency-Key` header is a UUID. It returns `201` for a new
+  simulated confirmed booking, `200` for the same operation, `409` for changed
+  key reuse or an occupied slot, and `422` for invalid input. The response
+  exposes only `id`, `status`, `starts_at`, `ends_at`, `timezone`, and `event_id`.
+  Idempotent replays remain valid after the original start time. Booking
+  instants are stored in UTC. A PostgreSQL calendar row lock serializes local
+  writes; the existing unique constraint protects operation keys per calendar.
+  The deterministic simulated provider has no external side effects and runs
+  in the local transaction. Real calendar writes must run outside it in stage 4.
+- `GET /api/v1/internal/voice/bookings/{booking}` returns the current stored
+  outcome for an ID in the server-selected calendar. It uses the same six-field
+  response as booking creation and never returns contact details or credentials.
+  Missing or out-of-calendar IDs return `404`; the shared rate limit returns
+  `429`. The endpoint is read-only and does not reconcile external events.
+  If the creation response was lost before receiving an ID, replay the POST with
+  the same idempotency key first.
+
 ## Objetivo
 
 Construir una demo para mostrar a Tito y Sohrab: un recepcionista comercial que conversa por voz, consulta horarios y crea una reunión real en un calendario de prueba. Mostrar ejecución de herramientas, correcciones durante la conversación, manejo de errores y trazabilidad. No requiere Retell.
@@ -20,7 +70,7 @@ Decisiones iniciales propuestas: una empresa ficticia, un calendario de Google, 
 | PostgreSQL | Configuraciones, contactos de prueba, sesiones, operaciones y reservas. |
 | Google Calendar | Calendario externo donde se verifica la creación de la reunión. |
 
-La interfaz obtiene una sesión de prueba autorizada y un token de sala de corta duración desde un endpoint servidor. Las claves del proveedor de IA y de LiveKit permanecen en el servidor. Python se conecta a Laravel mediante HTTP autenticado; el audio no pasa por Laravel. Google Calendar se integra únicamente con Laravel.
+La interfaz obtiene una sesión de prueba autorizada y un token de sala de corta duración desde un endpoint servidor. Las claves del proveedor de IA y de LiveKit permanecen en el servidor. Python calls the public Laravel POC endpoints over HTTP; el audio no pasa por Laravel. Google Calendar se integra únicamente con Laravel.
 
 ```mermaid
 flowchart TD
@@ -57,7 +107,7 @@ Son contratos del proyecto, no endpoints existentes de LiveKit.
 | --- | --- |
 | **POST** `/api/demo/sessions` | Interfaz: autorizar la sesión y generar acceso limitado a una sala. |
 | **GET** `/api/internal/voice/sessions/{id}/config` | Python: obtener instrucciones y configuración de la empresa asociada a la sesión. |
-| **POST** `/api/internal/voice/availability` | Python: solicitar horarios para una fecha, duración y zona horaria. |
+| **POST** `/api/v1/internal/voice/availability` | Python: solicitar horarios para una fecha, duración y zona horaria. |
 | **POST** `/api/internal/voice/bookings` | Python: crear una reserva ya confirmada verbalmente. |
 | **GET** `/api/internal/voice/bookings/{id}` | Python: consultar el estado tras una espera o resultado incierto. |
 | **POST** `/api/internal/voice/sessions/{id}/events` | Python: registrar acciones, errores y transcripción, con IDs para deduplicar. |
@@ -103,7 +153,7 @@ Las consultas y la creación deben devolver su resultado durante la conversació
 
 | Etapa | Trabajo | Criterio para completarla |
 | --- | --- | --- |
-| 1. Contratos y backend | Proyecto Laravel, esquema, API autenticada y proveedor de calendario simulado. | Se pueden consultar horarios y crear una única reserva idempotente mediante HTTP. |
+| 1. Contratos y backend | Laravel project, schema, public POC API, and simulated calendar provider. | Se pueden consultar horarios y crear una única reserva idempotente mediante HTTP. |
 | 2. Voz mínima | Agente Python, LiveKit y modelo de voz; entrada desde navegador. | Se puede conversar e interrumpir al agente sin conectar aún reservas. |
 | 3. Flujo integrado | Registrar herramientas que llaman a Laravel. | La conversación consulta horarios y persiste una reserva con confirmación explícita. |
 | 4. Calendario real | OAuth, consulta de ocupación, creación y verificación de eventos. | La reunión aparece una sola vez en el calendario de pruebas. |
@@ -142,7 +192,10 @@ Medir tiempo desde fin de habla hasta primer audio de respuesta, duración de ca
 
 Una vez que la demo funcione: transferencia real a humano, cancelación y reprogramación, múltiples empresas, panel Next.js, configuración versionada con publicación, RAG sobre documentos y MCP para descubrir herramientas. Ninguno es necesario para completar la primera reserva por voz.
 
-El proyecto usa dos servicios de aplicación. LiveKit es infraestructura adicional y necesita un servidor o Cloud. Se puede empezar con Cloud para acelerar la POC, dejando documentada la alternativa self-hosted que menciona la vacante. Retell no participa en ninguna etapa. Los modelos, la telefonía y el alojamiento pueden generar costos aunque las librerías sean gratuitas.
+The project uses two application services. LiveKit is additional infrastructure
+and runs locally in Docker, matching the self-hosted approach in the job
+description. Retell is not used. Models, telephony, and hosting can incur costs
+even when the libraries are free.
 
 ## Entrega para Tito y Sohrab
 

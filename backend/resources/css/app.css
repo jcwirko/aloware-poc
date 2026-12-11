@@ -7,3 +7,36 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+.voice-page { margin: 0; background: #f4f6f8; color: #152733; font-family: ui-sans-serif, system-ui, sans-serif; }
+.voice-shell { max-width: 900px; margin: auto; padding: 30px 24px; }
+.voice-header, .voice-transcript-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.voice-brand { font-size: 14px; letter-spacing: .15em; font-weight: 800; }
+.voice-badge, .voice-transcript-header span { font-size: 10px; letter-spacing: .13em; color: #52716b; background: #e2eee9; padding: 7px 10px; border-radius: 30px; }
+.voice-intro { margin: 58px 0 30px; }
+.voice-eyebrow { color: #657c87; font-size: 12px; text-transform: uppercase; letter-spacing: .13em; }
+.voice-intro h1 { font-size: clamp(32px, 6vw, 53px); line-height: 1.1; letter-spacing: -.045em; font-weight: 650; margin: 15px 0; }
+.voice-intro > p:last-child { max-width: 560px; color: #60717d; line-height: 1.7; }
+.voice-call, .voice-transcript { background: white; border: 1px solid #e0e6ea; border-radius: 20px; padding: 28px; }
+.voice-call { text-align: center; }
+.voice-orb { width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #c8eee3, #59ae93 55%, #39816c); margin: 0 auto 20px; box-shadow: 0 0 0 12px #f1f8f5; }
+.is-speaking .voice-orb { animation: voice-pulse 1.1s ease-in-out infinite alternate; }
+#voice-status { font-size: 18px; font-weight: 600; }
+.voice-timer { color: #73848d; font-size: 12px; margin-top: 8px; }
+.voice-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 24px 0 18px; }
+.voice-controls button { font: inherit; font-size: 13px; border: 1px solid #d9e2e6; border-radius: 10px; padding: 12px 16px; background: #fff; cursor: pointer; }
+.voice-controls .voice-primary { background: #173d34; border-color: #173d34; color: white; }
+.voice-controls button:disabled { opacity: .4; cursor: default; }
+.voice-controls button:focus-visible { outline: 3px solid #82bfa8; outline-offset: 3px; }
+.voice-note { font-size: 12px; color: #7d8b93; line-height: 1.6; max-width: 520px; margin: auto; }
+#voice-error { color: #a33333; background: #fff0f0; border-radius: 8px; padding: 10px; margin-bottom: 15px; font-size: 13px; }
+.voice-transcript { margin-top: 18px; min-height: 180px; }
+.voice-transcript h2 { font-size: 15px; font-weight: 650; }
+#voice-empty { color: #8a98a1; font-size: 14px; padding-top: 26px; }
+#voice-messages { list-style: none; padding: 0; margin-top: 22px; max-height: 360px; overflow-y: auto; }
+#voice-messages li { padding: 12px 0; border-top: 1px solid #edf0f2; }
+#voice-messages strong { font-size: 11px; color: #3b7b66; text-transform: uppercase; letter-spacing: .06em; }
+#voice-messages p { font-size: 14px; line-height: 1.6; margin-top: 4px; overflow-wrap: anywhere; }
+.voice-shell footer { margin: 24px 0 0; text-align: center; color: #8796a0; font-size: 11px; }
+@keyframes voice-pulse { to { transform: scale(1.06); box-shadow: 0 0 0 18px #edf7f2; } }
+@media (prefers-reduced-motion: reduce) { .is-speaking .voice-orb { animation: none; } }

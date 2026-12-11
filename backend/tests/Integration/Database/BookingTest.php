@@ -43,6 +43,16 @@ test('defaults new database bookings to pending', function () {
     expect($booking->status)->toBe(BookingStatus::Pending);
 });
 
+test('can persist a booking without an email address', function () {
+    $booking = Booking::factory()->create(['contact_name' => 'Jane Doe']);
+
+    $booking->refresh();
+
+    expect($booking->contact_name)->toBe('Jane Doe');
+    expect($booking->contact_email)->toBeNull();
+    $this->assertModelExists($booking);
+});
+
 test('persists each booking status as its domain enum', function (BookingStatus $status) {
     $booking = Booking::factory()->create(['status' => $status]);
 

@@ -10,10 +10,10 @@ class CalendarConnectionSeeder extends Seeder
     public function run(): void
     {
         CalendarConnection::query()->firstOrCreate(
-            ['name' => 'Aloware Demo'],
+            ['name' => config('booking.calendar_name')],
             [
                 'provider' => 'fake',
-                'timezone' => 'America/Los_Angeles',
+                'timezone' => config('booking.timezone'),
             ],
         );
     }
