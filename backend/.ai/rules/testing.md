@@ -208,31 +208,13 @@ test('creates a user and sends the welcome email', function () {
 });
 ```
 
-### Authentication
+### Public POC endpoints
 
-Protected endpoints authenticate with Sanctum tokens (`.ai/rules/security.md`).
-
-- Authenticate the request with `Sanctum::actingAs($user)` in tests of
-  protected endpoints; it does not create a real token.
-- Every protected endpoint has a test without `actingAs` that asserts `401`.
-- Login and logout tests use the real token: log in through the endpoint,
-  then send it with `$this->withToken($token)` and assert what it can access
-  (or that it no longer can, after logout).
-
-```php
-test('returns 401 without a token', function () {
-    $this->getJson('/api/v1/users/1')->assertUnauthorized();
-});
-
-test('shows the authenticated user', function () {
-    $user = User::factory()->create();
-    Sanctum::actingAs($user);
-
-    $this->getJson("/api/v1/users/{$user->id}")
-        ->assertOk()
-        ->assertJsonPath('data.id', $user->id);
-});
-```
+The current POC does not use authentication (`.ai/rules/security.md`). Exercise
+its endpoints without `Sanctum::actingAs()`, users, or token fixtures. Assert
+that a public request succeeds and that the response exposes no contact details.
+Test invalid input and server-selected calendar isolation through the full flow.
+Authentication failure cases apply only if a later user-approved scope adds it.
 
 ## Conventions
 

@@ -27,57 +27,33 @@ $user = User::create($request->all());
 $user = $this->userRepository->save(new User($request->validated()));
 ```
 
-## Authentication
+## Public POC access
 
-The API authenticates with Laravel Sanctum personal access tokens sent as
-`Authorization: Bearer <token>`. There are no session or cookie logins.
+The current POC intentionally exposes public endpoints. The user explicitly
+chose a simple demo without Sanctum, login, sessions, or Bearer tokens.
 
-- Protected routes use the `auth:sanctum` middleware inside the `v1` group.
-  Routes are protected by default; leave a route public only when the request
-  says so (for example, login and registration).
-- The login endpoint issues a token with `$user->createToken(...)` and returns
-  the plain-text token only once, in that response. Never return a token, its
-  hash or the user's password anywhere else.
-- Logout revokes the current token (`$request->user()->currentAccessToken()->delete()`).
-- An unauthenticated request receives `401` as JSON.
-- Swagger declares a `bearerAuth` security scheme (`type: http`,
-  `scheme: bearer`) in `app/Swagger/OpenApi.php`, and every protected
-  endpoint references it with `security: [['bearerAuth' => []]]` and
-  documents the `401` response.
+- Do not apply `auth:sanctum` or add login/logout endpoints for this scope.
+- Public Form Requests return `true` from `authorize()`.
+- Swagger declares public operations with `security: []`; no Bearer scheme is
+  required by the POC.
+- The server selects the single demo calendar. Client-supplied calendar IDs,
+  timezones, or meeting durations must not override the server configuration.
+- A booking requires only the contact name and its scheduling data. Email is
+  optional; the agent must not ask for it to complete a booking.
+- Availability responses expose slots, never stored contact details or booking
+  records. Credentials for external services remain server-side.
 
 ## Rate limiting
 
-Every API route is rate limited. The limiters are defined in one place,
-`AppServiceProvider::boot()`, with `RateLimiter::for()`:
+The `api` limiter is defined in `AppServiceProvider::boot()` and applied to the
+`v1` group using `throttle:api`.
 
 | Limiter | Limit | Key | Applied to |
 | --- | --- | --- | --- |
-| `api` | 60 requests per minute | authenticated user id, else the IP | the whole `v1` group (`throttle:api`) |
-| `login` | 5 requests per minute per email, and 5 per minute per IP | two separate counters: the lowercased email, and the IP | the login route (`throttle:login`), on top of `api` |
+| `api` | 60 requests per minute | request IP | the whole `v1` group |
 
-```php
-RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(60)
-    ->by($request->user()?->id ?: $request->ip()));
-
-RateLimiter::for('login', function (Request $request): array {
-    $email = $request->input('email');
-
-    return [
-        Limit::perMinute(5)->by('email:'.Str::lower(is_string($email) ? $email : '')),
-        Limit::perMinute(5)->by('ip:'.$request->ip()),
-    ];
-});
-```
-
-The login limiter runs before the Form Request, so it is the one place that
-reads the raw input (`$request->input('email')`). It only uses the value as a
-throttle key, and checks that it is a string, so a malformed payload still
-reaches validation and gets `422`.
-
-- A throttled request receives `429` as JSON. Swagger documents `429` on the
-  login endpoint.
-- Do not change a limit or add a limiter without the user's approval; add the
-  new one to the table above.
+A throttled request receives `429` as JSON. Document that response in Swagger.
+Keep this existing project limit unless the user changes it.
 
 ## Output
 
@@ -91,9 +67,7 @@ reaches validation and gets `422`.
 
 ## Tests
 
-The integration tests of an endpoint (see `testing.md`) also cover:
-
-- `401` without a token on every protected endpoint.
-- `403` or `404` when the user tries to read or change another user's data.
-- `429` on the login endpoint after the limit is exceeded.
-- That an undeclared or privileged field in the payload is not persisted.
+The integration tests prove that public endpoints work without authentication,
+reject invalid input, ignore undeclared control fields, and keep responses free
+of contact details or credentials. Do not add authentication or tenant-role
+fixtures to the single-calendar POC.

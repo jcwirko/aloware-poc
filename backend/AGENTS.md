@@ -11,8 +11,8 @@ voice prompts, and new documentation.
 
 - Laravel owns business rules, availability, bookings, Google Calendar integration,
   credentials, and history.
-- Python + LiveKit Agents owns voice conversations and calls Laravel tools over
-  authenticated HTTP. This service belongs to a later implementation stage.
+- Python + LiveKit Agents owns voice conversations and calls public Laravel endpoints over
+  HTTP for this POC. This service belongs to a later implementation stage.
 - PostgreSQL stores backend data.
 
 Audio does not pass through Laravel. Keep credentials on the server. Do not use
@@ -30,7 +30,7 @@ task's keywords to catch relevant rules beyond the path matches.
 | [.ai/rules/http.md](.ai/rules/http.md) | Routes, controllers, resources |
 | [.ai/rules/validation.md](.ai/rules/validation.md) | Form Requests and custom rules |
 | [.ai/rules/persistence.md](.ai/rules/persistence.md) | Factories and repositories |
-| [.ai/rules/security.md](.ai/rules/security.md) | Validated input, authentication, safe output |
+| [.ai/rules/security.md](.ai/rules/security.md) | Validated input, public POC access, safe output |
 | [.ai/rules/testing.md](.ai/rules/testing.md) | TDD, unit tests, integration tests |
 | [.ai/rules/swagger.md](.ai/rules/swagger.md) | L5-Swagger / OpenAPI for each endpoint |
 
@@ -91,6 +91,9 @@ switch to the host's PHP runtime.
 - Confirm installed dependency versions before using package APIs.
 - Follow the applicable test-first workflow and run relevant checks in Docker.
 - Use L5-Swagger to document and manually exercise endpoints.
+- The POC API is public: do not add Sanctum middleware, login, or tokens.
+  The agent asks only for a contact name when booking; email is optional.
+- The POC calendar and schedule are selected by the server in `config/booking.php`.
 - Do not add services, dependencies, or tools without a concrete need.
 - Do not run `php artisan boost:update` or `boost:install`; they regenerate guidance.
 - Do not store secrets in the repository, logs, or responses.
