@@ -1,0 +1,28 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+
+# Skill discovery uses .agents/skills. These selectors enable the shared skills
+# by name without machine-specific absolute paths or copied instructions.
+
+[[skills.config]]
+name = "feature"
+enabled = true
+
+[[skills.config]]
+name = "design-principles"
+enabled = true
+
+[[skills.config]]
+name = "laravel-best-practices"
+enabled = true
+
+[[skills.config]]
+name = "testing-best-practices"
+enabled = true
+
+[[skills.config]]
+name = "code-reviewer"
+enabled = true
+
+[[skills.config]]
+name = "commit"
+enabled = true

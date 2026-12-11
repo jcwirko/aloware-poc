@@ -5,7 +5,10 @@
 .env.production
 .phpactor.json
 .phpunit.result.cache
-/.codex
+/.codex/*
+!/.codex/config.toml
+!/.codex/README.md
+!/.codex/skills
 /.cursor/
 /.idea
 /.nova
