@@ -1,0 +1,57 @@
+name: aloware-voice
+
+services:
+    livekit:
+        image: livekit/livekit-server:v1.14.0
+        command:
+            - --dev
+            - --bind
+            - 0.0.0.0
+            - --config
+            - /etc/livekit.yaml
+            - --node-ip
+            - '${LIVEKIT_NODE_IP:-127.0.0.1}'
+        ports:
+            - '127.0.0.1:7880:7880'
+            - '${LIVEKIT_NODE_IP:-127.0.0.1}:7881:7881'
+            - '${LIVEKIT_NODE_IP:-127.0.0.1}:7882:7882/udp'
+        volumes:
+            - ./docker/livekit.yaml:/etc/livekit.yaml:ro
+        healthcheck:
+            test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:7880/']
+            interval: 5s
+            timeout: 3s
+            retries: 12
+
+    agent:
+        build:
+            context: .
+        init: true
+        env_file:
+            - path: .env
+              required: false
+        # Keep worker signaling on shared loopback. LiveKit also advertises an
+        # internal candidate for the worker and the Mac's LAN IP for Chrome.
+        network_mode: 'service:livekit'
+        environment:
+            LIVEKIT_URL: ws://127.0.0.1:7880
+            # Public development credentials provided by livekit-server --dev.
+            LIVEKIT_API_KEY: devkey
+            LIVEKIT_API_SECRET: secret
+        depends_on:
+            livekit:
+                condition: service_healthy
+        volumes:
+            - ./src:/app/src:ro
+            - ./tests:/app/tests:ro
+        stop_grace_period: 30s
+        healthcheck:
+            test:
+                - CMD
+                - python
+                - -c
+                - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/', timeout=2).close()"
+            interval: 5s
+            timeout: 3s
+            start_period: 20s
+            retries: 12

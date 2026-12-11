@@ -1,0 +1,10 @@
+port: 7880
+
+rtc:
+    tcp_port: 7881
+    udp_port: 7882
+    use_external_ip: false
+    node_ip: 127.0.0.1
+    # Keep container candidates usable by Python when --node-ip maps to the Mac.
+    advertise_internal_ip: true
+    enable_loopback_candidate: true
