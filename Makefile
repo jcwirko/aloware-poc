@@ -15,8 +15,16 @@ help:
 		'make test        Run backend, browser, and agent tests'
 
 setup:
-	@test -f backend/.env || cp backend/.env.example backend/.env
-	@test -f agent/.env || cp agent/.env.example agent/.env
+	@if [ -f backend/.env ]; then \
+		printf '%s\n' 'backend/.env already exists; preserved.'; \
+	else \
+		cp backend/.env.example backend/.env && printf '%s\n' 'Created backend/.env.'; \
+	fi
+	@if [ -f agent/.env ]; then \
+		printf '%s\n' 'agent/.env already exists; preserved.'; \
+	else \
+		cp agent/.env.example agent/.env && printf '%s\n' 'Created agent/.env.'; \
+	fi
 	@if ! grep -q '^LIVEKIT_NODE_IP=' agent/.env; then \
 		media_ip="$${LIVEKIT_NODE_IP:-}"; \
 		if [ -z "$$media_ip" ] && [ "$$(uname -s)" = Darwin ]; then \
@@ -27,8 +35,16 @@ setup:
 				exit 1; \
 			fi; \
 		fi; \
-		if [ -n "$$media_ip" ]; then printf '\nLIVEKIT_NODE_IP=%s\n' "$$media_ip" >> agent/.env; fi; \
+		if [ -n "$$media_ip" ]; then \
+			printf '\nLIVEKIT_NODE_IP=%s\n' "$$media_ip" >> agent/.env || exit 1; \
+			printf '%s\n' 'Added LIVEKIT_NODE_IP to agent/.env.'; \
+		else \
+			printf '%s\n' 'LIVEKIT_NODE_IP was not detected. Configure it in agent/.env if required by your network.'; \
+		fi; \
+	else \
+		printf '%s\n' 'LIVEKIT_NODE_IP already configured; preserved.'; \
 	fi
+	@printf '\n%s\n' 'Setup complete. Check GOOGLE_API_KEY in agent/.env, then run make up to start the services.'
 
 # Keep startup sequential even when invoked with make -j.
 up:
