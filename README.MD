@@ -20,7 +20,14 @@ and persistence; Python, LiveKit, and Gemini handle the voice conversation.
 
 ## First startup
 
-Run all commands below from the repository root:
+Clone the repository and enter its root directory:
+
+```bash
+git clone https://github.com/jcwirko/aloware-poc.git
+cd aloware-poc
+```
+
+Run all remaining commands below from the repository root:
 
 ```bash
 make setup
