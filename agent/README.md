@@ -2,7 +2,9 @@
 
 Python 3.13 and a self-hosted LiveKit server, running in Docker. This stage
 registers the Python worker and supports a browser conversation using Gemini
-Live through the direct Google plugin. Laravel booking tools are a subsequent step.
+Live through the direct Google plugin. The agent queries Laravel availability
+and creates a demo reservation after verbal confirmation. Arbitrary booking
+status lookup is a subsequent step.
 
 ## Start
 
@@ -87,11 +89,12 @@ without charges.
 
 The worker enforces the three-minute duration sent by Laravel (and rejects any
 dispatch outside a 1–600 second bound). Leaving the room or ending the model
-session shuts down the job. The agent introduces itself as AI and does not claim
-to check availability or make reservations: those tools are not connected yet.
+session shuts down the job. The agent introduces itself as AI and checks actual
+availability through Laravel. After reading back the details and receiving a new
+spoken confirmation, it submits a reservation to Laravel's simulated provider.
 Input/output transcripts are displayed only in the browser in this stage.
 
-Run the model-free configuration tests:
+Run the model-free configuration, HTTP client, timezone, and tool tests:
 
 ```bash
 docker compose exec agent python -m unittest discover -s tests -v
@@ -101,6 +104,95 @@ If the assistant leaves or fails to answer, inspect `docker compose logs --tail=
 Common causes are a missing key, unavailable model, exhausted free-tier quota,
 or a stopped worker. The connectivity smoke check should still pass without a
 Google key. No voice-provider request was made as part of automated verification.
+
+## Availability by voice
+
+`get_availability(date, timezone)` calls the existing public Laravel endpoint
+`POST /api/v1/internal/voice/availability` using a server-configured base URL.
+The model supplies only the caller's ISO date and IANA timezone. It cannot
+choose a backend URL, calendar, meeting duration, or write operation.
+
+Docker Desktop reaches Laravel through `BACKEND_BASE_URL`, defaulting to
+`http://host.docker.internal:8000`. Keep the backend running. Set a different
+base URL in `agent/.env` if the backend is published elsewhere; do not use
+`localhost:8000` inside the agent container, since that is its own network.
+Recreate the worker after changing environment or Compose configuration:
+
+```bash
+docker compose up -d --no-deps --force-recreate agent
+docker compose exec agent python -m unittest discover -s tests -v
+```
+
+The tool translates a caller's local day into the calendar days it overlaps in
+`America/Los_Angeles`, fetches them, and returns only slots starting on the
+requested local day, converted to the caller's timezone. It uses IANA timezone
+rules, including daylight saving changes, not a fixed UTC offset. Historical
+calendar days are skipped because Laravel rejects them and has no future slots
+there. Laravel remains responsible for working hours, duration and conflicts.
+
+Each HTTP request has a five-second timeout and the whole lookup is bounded to
+15 seconds. Backend failures, rate limiting and malformed responses produce a
+generic tool error with no partial slots or upstream diagnostics. An empty
+successful result is distinct from an unavailable backend. Lookup completion
+and failure are logged without contact data or raw backend response bodies.
+
+Manual voice checks (require the configured Gemini key):
+
+- Say “I'm in Argentina. What times are available on January 4, 2027?” The agent
+  should call Laravel and offer two or three returned times in Argentina time.
+- Change the requested day. The agent should perform a new lookup.
+- Ask about a weekend. The agent should report no slots if Laravel returns none.
+- Ask for a booking. It should ask for a name and read back the selection before
+  submitting anything. Availability alone does not reserve a slot.
+- Stop the backend and ask again. It should report that the lookup failed,
+  without inventing availability or claiming the day is full.
+
+These tests check tool behavior and real HTTP integration separately from
+spoken audio; model decisions and audio timing still need a browser voice test.
+
+## Booking by voice
+
+The agent exposes two separate steps: `prepare_booking(contact_name, starts_at)`
+and `create_booking(confirmation_id, confirmed)`. The first accepts only a slot
+from the latest successful availability lookup, creates a server-owned UUID,
+and returns the exact details to read back. A new user speech turn must occur
+after preparation before a positive confirmation can submit a POST. The model
+interprets that reply and must explicitly set `confirmed=true`; silence, a
+question, or a correction is not approval. A declined proposal performs no write.
+
+Corrections produce a new confirmation ID. Retrying the same prepared operation
+keeps its UUID in the `Idempotency-Key` header. Only the name and selected start
+are sent to `POST /api/v1/internal/voice/bookings`; email is not requested.
+Laravel owns duration, working hours, conflict checks, and persistence. The
+agent converts the validated response back to the caller's timezone and reports
+confirmation only for a `confirmed` backend result with a booking ID/event ID.
+This is a simulated calendar reservation stored in PostgreSQL: no Google Calendar
+event, invitation, or email is created.
+
+The HTTP request has a five-second socket timeout and the tool waits at most
+eight seconds. Once approved, an in-flight POST survives a tool interruption;
+repeated calls share it. An interrupted wait or lost/malformed response must not
+be reported as cancellation or failure. Retry the same confirmation ID to retrieve
+the result, without changing the name or time. An unresolved operation blocks
+replacement; a confirmed result is cached and the conversation permits one
+successful reservation. Cancellation or rescheduling after submission is not
+implemented. Confirmation state is in memory for this conversation; after a
+worker restart or session end, inspect backend records before attempting an
+uncertain operation again.
+
+Restart the worker with `docker compose up -d --no-deps --force-recreate agent`
+and start a new browser conversation. Ask for a future day and your timezone,
+choose one of the returned slots, give a fictional name, and approve the read-back.
+The agent should report the ID. Verify it at
+`http://localhost:8000/api/v1/internal/voice/bookings/<id>` or in Swagger.
+Also test declining, correcting the selected slot before confirming, and repeating
+the confirmation: they should respectively create zero, only the corrected, and
+only one reservation. The three-minute conversation limit still applies.
+
+Tests include HTTP contract errors, new-turn confirmation, corrections, replay,
+and interruption of an in-flight write. They make no paid model calls. The full
+spoken path, including correct interpretation of approval, needs manual testing
+from Chrome with the configured voice provider.
 
 ## Local addresses
 

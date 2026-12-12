@@ -151,6 +151,16 @@ Las consultas y la creación deben devolver su resultado durante la conversació
 
 ## Etapas de implementación
 
+Current integration: the Python agent exposes `get_availability`, converts the
+caller's requested day/timezone to the calendar's dates, and returns actual slots
+in the caller's timezone. `prepare_booking` validates the name and selected slot
+and returns a read-back. `create_booking` requires positive confirmation after a
+new user speech turn, then calls Laravel with a stable idempotency UUID. Corrections
+invalidate the earlier proposal; uncertain results preserve their UUID and block
+replacement. One confirmed simulated reservation is allowed per conversation.
+Booking status lookup by arbitrary ID remains pending. Availability alone does
+not reserve a slot. Real Google Calendar integration is still a later stage.
+
 | Etapa | Trabajo | Criterio para completarla |
 | --- | --- | --- |
 | 1. Contratos y backend | Laravel project, schema, public POC API, and simulated calendar provider. | Se pueden consultar horarios y crear una única reserva idempotente mediante HTTP. |

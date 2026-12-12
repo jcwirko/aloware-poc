@@ -12,7 +12,7 @@
         <section class="voice-intro">
             <p class="voice-eyebrow">A conversation starts here</p>
             <h1>Your AI receptionist.<br>Ready to listen.</h1>
-            <p>Talk naturally, interrupt, or change your mind. This demo explores conversation; booking tools are coming next.</p>
+            <p>Talk naturally, interrupt, or change your mind. Check available meeting times in your timezone and confirm a reservation in our demo calendar.</p>
         </section>
         <section class="voice-call" aria-label="Conversation controls">
             <div class="voice-orb" aria-hidden="true"><span></span></div>

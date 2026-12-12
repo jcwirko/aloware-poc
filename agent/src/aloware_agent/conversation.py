@@ -3,23 +3,15 @@ import contextlib
 import logging
 import os
 
-from livekit.agents import Agent, AgentSession, JobContext
+from livekit.agents import AgentSession, JobContext
 from livekit.plugins import google
 
 from aloware_agent.session_config import SessionConfig
+from aloware_agent.availability import AvailabilityClient
+from aloware_agent.booking import BookingClient, BookingWorkflow
+from aloware_agent.receptionist import Receptionist, bind_user_speech
 
 logger = logging.getLogger(__name__)
-
-INSTRUCTIONS = """You are the virtual receptionist in a fictional Aloware voice demo.
-Introduce yourself as an AI assistant. Start in English, then match the user's language.
-Keep replies brief, warm, and easy to interrupt. Let the user correct dates or times.
-The demo has no calendar or booking tools connected yet. Never claim that you checked
-availability, created a booking, or contacted anyone. Explain that limitation honestly
-when asked to book. Do not request an email, payment information, or sensitive details.
-Do not invent company policies, prices, contact details, or services. If you do not know,
-say so. This stage demonstrates a natural conversation, not a completed reservation.
-"""
-
 
 async def start_conversation(ctx: JobContext, settings: SessionConfig) -> None:
     key = os.environ.get("GOOGLE_API_KEY", "").strip()
@@ -78,7 +70,11 @@ async def start_conversation(ctx: JobContext, settings: SessionConfig) -> None:
     ctx.add_shutdown_callback(cancel_deadline)
     try:
         async with asyncio.timeout(30):
-            await session.start(room=ctx.room, agent=Agent(instructions=INSTRUCTIONS))
+            base_url = os.environ.get("BACKEND_BASE_URL", "http://host.docker.internal:8000")
+            availability = AvailabilityClient(base_url)
+            bookings = BookingWorkflow(BookingClient(base_url))
+            bind_user_speech(session, bookings)
+            await session.start(room=ctx.room, agent=Receptionist(availability, bookings))
             await session.generate_reply(instructions="Greet the visitor briefly in Spanish, introduce yourself as an AI assistant, and ask how you can help.")
     except Exception:
         # Provider errors can contain request details; expose only a generic

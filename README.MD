@@ -19,8 +19,10 @@ docker compose exec agent python -m aloware_agent.smoke
 
 The model-free smoke check verifies registration and room dispatch. For an actual
 conversation, configure the Google Gemini free-tier key in `agent/.env` as
-described in the agent README, then open the browser demo. Laravel booking tools
-are not connected to the voice agent yet.
+described in the agent README, then open the browser demo. The agent queries
+Laravel availability, converts slots to the caller's timezone, and creates one
+simulated calendar reservation after reading back the details and receiving
+verbal confirmation. Booking status lookup by arbitrary ID is not connected yet.
 
 - [Laravel API](http://localhost:8000).
 - [Swagger](http://localhost:8000/api/documentation).

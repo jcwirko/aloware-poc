@@ -35,6 +35,7 @@ services:
         network_mode: 'service:livekit'
         environment:
             LIVEKIT_URL: ws://127.0.0.1:7880
+            BACKEND_BASE_URL: '${BACKEND_BASE_URL:-http://host.docker.internal:8000}'
             # Public development credentials provided by livekit-server --dev.
             LIVEKIT_API_KEY: devkey
             LIVEKIT_API_SECRET: secret
